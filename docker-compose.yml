@@ -1,0 +1,69 @@
+# Karyawan AI di VPS: 9Router + aplikasi (+ Caddy untuk HTTPS bila punya domain)
+#
+#   Tanpa domain : docker compose up -d --build              (dashboard hanya di 127.0.0.1:8800, akses via SSH tunnel)
+#   Dengan domain: docker compose --profile web up -d --build (HTTPS otomatis; isi DOMAIN di .env)
+
+services:
+  ninerouter:
+    image: decolua/9router:latest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "20128"
+      HOSTNAME: "0.0.0.0"
+      DATA_DIR: /app/data
+      # WAJIB diganti. Bawaan 9Router adalah 123456 -> berbahaya bila dashboard-nya terjangkau.
+      INITIAL_PASSWORD: ${NINEROUTER_DASHBOARD_PASSWORD:?isi NINEROUTER_DASHBOARD_PASSWORD di .env}
+      JWT_SECRET: ${NINEROUTER_JWT_SECRET:?isi NINEROUTER_JWT_SECRET di .env}
+      BASE_URL: ${NINEROUTER_BASE_URL_PUBLIC:-http://localhost:20128}
+    volumes:
+      - ./data/9router:/app/data
+    # Tidak ada "ports:" -> hanya bisa diakses dari container lain. Dashboard 9Router dibuka sementara lewat
+    # SSH tunnel: ssh -L 20128:127.0.0.1:20128 ...  (lihat docs/VPS.md, bagian "Konfigurasi 9Router")
+    expose:
+      - "20128"
+    networks: [internal]
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on: [ninerouter]
+    env_file: .env
+    environment:
+      NINEROUTER_BASE_URL: http://ninerouter:20128/v1
+      DB_PATH: /app/data/karyawan.db
+      DASHBOARD_HOST: 0.0.0.0
+      DASHBOARD_PORT: "8800"
+      DASHBOARD_COOKIE_SECURE: ${DASHBOARD_COOKIE_SECURE:-0}
+    volumes:
+      - ./data:/app/data
+      - ./agents:/app/agents
+      - ./vault:/app/vault          # vault Obsidian (sinkron ke laptop/HP lewat Syncthing/Git)
+      - ./backups:/app/backups
+    ports:
+      - "127.0.0.1:8800:8800"      # hanya localhost VPS; publik lewat Caddy (profil web)
+    networks: [internal]
+    # 9Router yang tersambung ke penyedia butuh internet keluar; jaringan 'internal' tetap bisa keluar (bridge biasa).
+
+  caddy:
+    image: caddy:2
+    profiles: [web]
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?isi DOMAIN di .env untuk profil web}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [internal]
+
+networks:
+  internal:
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,2 @@
+﻿# Memori Jangka Panjang: kai
+

@@ -1,0 +1,58 @@
+name: hao
+title: "Hao — Head of Content Strategy"
+alias: "Hao"
+division: brandstoria
+role: head
+model: "gemini:gemini-2.0-flash, gemini:gemini-1.5-flash"
+max_steps: 12
+history_messages: 40
+
+tools:
+  - baca_file
+  - tulis_file
+  - buat_docx
+  - buat_xlsx
+  - cari_web
+  - tonton_youtube
+  - baca_link_sosmed
+  - http_get
+  - daftar_file
+  - simpan_memori
+  - cari_memori
+  - memori_utama_tambah
+  - memori_utama_ganti
+  - cari_riwayat
+  - vault_cari
+  - vault_baca
+  - vault_catat
+  - cari_skill
+  - baca_skill
+  - simpan_skill
+  - catat_pelajaran
+  - tugas_daftar
+  - tugas_tambah
+  - tugas_ubah
+  - kirim_pesan
+  - case_lihat
+  - baca_artefak
+  - daftar_artefak
+  - serahkan_artefak
+  - tinjau_artefak
+  - delegasi_ke
+  - kirim_notifikasi
+  - catat_keputusan
+
+can_delegate_to: [kai, jun, feng]
+
+office:
+  color: "#2563eb"
+
+approval_required: []
+
+telegram:
+  allowed_chat_ids: ${TELEGRAM_ALLOWED_IDS}
+
+schedules:
+  - name: riset_tren_pasar
+    cron: "30 8 * * 1,3,5"
+    prompt: "Cari tren pemasaran konten dan topik viral terkini di Indonesia via cari_web, lalu buat draf rekomendasi pilar konten baru."

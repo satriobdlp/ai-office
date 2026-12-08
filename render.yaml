@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: virtual-office
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: python run.py serve
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: DASHBOARD_HOST
+        value: "0.0.0.0"
+      - key: DASHBOARD_COOKIE_SECURE
+        value: "1"
+      - key: TIMEZONE
+        value: "Asia/Jakarta"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DASHBOARD_PASSWORD
+        sync: false
+      - key: TELEGRAM_TOKEN_NATA
+        sync: false
+      - key: TELEGRAM_ALLOWED_IDS
+        sync: false
+      - key: TELEGRAM_OWNER_ID
+        sync: false

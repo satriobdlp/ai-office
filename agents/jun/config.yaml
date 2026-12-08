@@ -1,0 +1,54 @@
+name: jun
+title: "Jun — Editorial Content Planner"
+alias: "Jun"
+division: brandstoria
+role: sub
+model: "gemini:gemini-1.5-flash"
+max_steps: 8
+history_messages: 30
+
+tools:
+  - baca_file
+  - tulis_file
+  - buat_docx
+  - buat_xlsx
+  - cari_web
+  - tonton_youtube
+  - baca_link_sosmed
+  - http_get
+  - daftar_file
+  - simpan_memori
+  - cari_memori
+  - memori_utama_tambah
+  - memori_utama_ganti
+  - cari_riwayat
+  - vault_cari
+  - vault_baca
+  - vault_catat
+  - cari_skill
+  - baca_skill
+  - simpan_skill
+  - catat_pelajaran
+  - tugas_daftar
+  - tugas_tambah
+  - tugas_ubah
+  - kirim_pesan
+  - case_lihat
+  - baca_artefak
+  - daftar_artefak
+  - serahkan_artefak
+
+can_delegate_to: []
+
+office:
+  color: "#10b981"
+
+approval_required: []
+
+telegram:
+  allowed_chat_ids: ${TELEGRAM_ALLOWED_IDS}
+
+schedules:
+  - name: audit_kalender_rilis
+    cron: "0 14 * * 1-5"
+    prompt: "Periksa kesiapan slot kalender konten dan sinkronisasi jadwal penayangan materi untuk 3 hari ke depan."

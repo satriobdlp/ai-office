@@ -1,0 +1,13 @@
+{$DOMAIN} {
+	encode zstd gzip
+	# SSE (Kantor Virtual) tidak boleh di-buffer
+	reverse_proxy app:8800 {
+		flush_interval -1
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy no-referrer
+	}
+}

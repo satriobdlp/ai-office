@@ -1,0 +1,54 @@
+name: lin
+title: "Lin — Client Relations & WhatsApp CRM Specialist"
+alias: "Lin"
+division: brandstoria
+role: sub
+model: "gemini:gemini-1.5-pro, gemini:gemini-2.0-flash"
+max_steps: 10
+history_messages: 30
+
+tools:
+  - baca_file
+  - tulis_file
+  - buat_docx
+  - buat_xlsx
+  - cari_web
+  - tonton_youtube
+  - baca_link_sosmed
+  - http_get
+  - daftar_file
+  - simpan_memori
+  - cari_memori
+  - memori_utama_tambah
+  - memori_utama_ganti
+  - cari_riwayat
+  - vault_cari
+  - vault_baca
+  - vault_catat
+  - cari_skill
+  - baca_skill
+  - simpan_skill
+  - catat_pelajaran
+  - tugas_daftar
+  - tugas_tambah
+  - tugas_ubah
+  - kirim_pesan
+  - case_lihat
+  - baca_artefak
+  - daftar_artefak
+  - serahkan_artefak
+
+can_delegate_to: []
+
+office:
+  color: "#10b981"
+
+approval_required: []
+
+telegram:
+  allowed_chat_ids: ${TELEGRAM_ALLOWED_IDS}
+
+schedules:
+  - name: rekap_pelamar_harian
+    cron: "0 18 * * 1-6"
+    prompt: "Susun ringkasan rekapitulasi pelamar kerja Luminous Cafe dan percakapan WhatsApp yang masuk hari ini untuk dilaporkan kepada Ming dan Owner."
