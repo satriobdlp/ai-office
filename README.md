@@ -1,82 +1,101 @@
+# AI Office — Autonomous Multi-Agent Studio & 3D Virtual HQ
+
+![Version](https://img.shields.io/badge/version-1.0.0-2563eb?style=flat-square)
+![Python](https://img.shields.io/badge/Python-3.11+-3776ab?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-Baileys_WhatsApp-339933?style=flat-square&logo=nodedotjs&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-3D_Virtual_HQ-000000?style=flat-square&logo=threedotjs&logoColor=white)
+
+A self-hosted **multi-agent AI operations platform** featuring an interactive **Three.js 3D Virtual Office**, an **Obsidian-compatible Markdown knowledge vault**, **WhatsApp & Telegram channels**, automated **`.docx`/`.xlsx` deliverable generation**, and a **Recruitment CRM**.
+
 ---
-title: Virtual Office
-emoji: 🏢
-colorFrom: blue
-colorTo: indigo
-sdk: docker
-app_port: 7860
-pinned: false
----
 
-# Karyawan AI — Virtual Office
+## Architecture Overview
 
-Platform karyawan AI buatan sendiri (gaya OpenClaw/Hermes). Struktur mengikuti **PRD N.A.T.A.**: 1 manajer/orkestrator
-(**N.A.T.A.**), 5 divisi (Strategi, Data, Infra, Funnel, Distribusi) dengan 5 kepala dan 17 sub-agen (23 agen).
-Anda cukup ngobrol dengan satu "manajer" di **Telegram**; tim dipantau di **Kantor Virtual 3D**; semua konteks
-tersimpan di **vault Obsidian**. Model lewat **9Router** atau langsung ke **Claude / Gemini / GPT**.
-
-## Cara kerjanya sehari-hari
-1. **Obsidian = otak bersama.** Keputusan, konteks klien, SOP, pelajaran, notulen rapat ada di `vault/`.
-   Sebelum setiap tugas, sistem membacakan konteks inti, keputusan yang berlaku, catatan terkait, pesan masuk,
-   dan error terakhir agen (ditegakkan kode). Agen diwajibkan mengecek data asli, bukan mengandalkan ingatan. → `docs/OBSIDIAN.md`
-2. **SOP sebagai skill.** Ratusan SOP di `vault/SOP/` diindeks dan dicari; agen tidak improvisasi dari nol.
-   Cara kerja bagus → `simpan_skill` (draf), kesalahan → `catat_pelajaran`. Draf berlaku untuk tim setelah disetujui
-   N.A.T.A. atau Anda di `/pengetahuan`.
-3. **Manajer tidak ngoding.** N.A.T.A. tidak memegang alat file/shell/web (ditolak sistem bila diberi). Tugasnya membagi
-   kerja, meneruskan pesan antaragen, mengecek siapa yang macet/crash (pengawas otomatis tiap 2 menit, 0 token),
-   dan merapikan daftar tugas.
-4. **Rapat subuh (04.30) & malam (21.00).** Semua agen lapor 3 baris (kelar · lagi jalan · butuh keputusan Anda),
-   disusun dari log & tugas masing-masing. N.A.T.A. merangkum (pagi: jadwal + prioritas + deadline; malam: rekap +
-   usulan prioritas besok) → Telegram + `vault/Rapat/`. Di kantor 3D semua agen berjalan ke ruang rapat.
-5. **Telegram dua arah.** Balas laporan rapat atau kirim pesan biasa ("besok prioritaskan A", "cek iklan X kenapa boncos")
-   → masuk ke N.A.T.A., dikerjakan, jawaban kembali ke Telegram. Perintah: `/status` `/tugas` `/rapat pagi|malam` `/pending` `/reset`.
-   Kerja serius: remote ke VPS lewat Claude app/Desktop → `docs/REMOTE-CLAUDE.md`.
-6. **Kantor 3D hanyalah jendela.** Log kerja agen dibaca live (SSE) dan diubah jadi animasi Three.js di browser (0 token):
-   ngoding = duduk mengetik dengan layar kode; cek iklan = layar dashboard iklan; selesai = ngopi, santai di sofa,
-   makan pizza di bean bag, atau main dengan **Mochi** si kucing kantor. Menunggu persetujuan = antre di Meja Owner.
-   Putar 360°, zoom, mode terang/gelap/otomatis, panel statistik, backlog, cron, dan kartu agen.
-
-## Jalur cepat ke VPS
-Baca **`docs/VPS.md`**. Ringkasnya:
-```bash
-sudo bash deploy/setup-vps.sh            # sekali, di VPS baru
-cp .env.example .env && nano .env        # password, token Telegram, kunci model, domain
-docker compose --profile web up -d --build
-bash deploy/install-cron.sh              # backup harian (DB + agen + vault)
+```text
+  Telegram (Polling / Webhook) ──┐
+  WhatsApp (Baileys Node Bridge)─┼─► Runtime & EventBus ─► Agent Tool Loop ─► Multi-Provider LLM Router
+  Web Dashboard & 3D HQ (SSE)  ──┘          │                     │             (Gemini / Anthropic / OpenAI / 9Router)
+  APScheduler (Crons & Meetings) ───────────┘                     ▼
+                                                  Vault (FTS5) · Skills/SOP · Workflow Gates
+                                                  Office Docs (.docx/.xlsx) · Web Intel · CRM
 ```
 
-## Coba di lokal (Python 3.11+)
+### Key Capabilities
+
+- **Hierarchical Multi-Agent Runtime (`core/runtime.py`, `core/agent.py`, `core/org.py`)**
+  - Active 6-agent creative & operations studio (`ming` Orchestrator, `hao` Content Strategy, `kai` Copywriter, `jun` Editorial Planner, `feng` Social Media Analyst, `lin` Client Relations & WhatsApp CRM), plus a 23-agent enterprise division schema (`N.A.T.A.`).
+  - Supports scoped delegation (`delegasi_ke`, max depth 2), asynchronous inter-agent `Inbox`, human-in-the-loop tool approvals (`core/approval.py`), and a 0-token background `watchdog()` for stuck/errored agents.
+- **Multi-Provider LLM Router (`core/llm.py`, `core/connections.py`)**
+  - Native Anthropic Messages API adapter alongside OpenAI-compatible routing for **Google Gemini**, **OpenAI**, and **9Router**, with automatic fallback chains, runtime credential management (`/settings/credentials`), and token usage tracking (`llm_usage`).
+- **3D Virtual Office & Responsive Dashboard (`dashboard/`)**
+  - Real-time **Three.js** isometric HQ streamed via Server-Sent Events (`/office/stream`), read-only team sharing (`/office/v/<token>`), non-WebGL Kanban board (`/office/board`), Plan/Build command bar with slide-over chat drawer, and responsive mobile drawer navigation.
+- **Obsidian Knowledge Vault & SOP Library (`core/vault.py`, `core/memory.py`, `core/skills.py`)**
+  - SQLite FTS5 search across `vault/` Markdown notes and agent facts, mandatory pre-task `briefing()` injection, and a lazy-loaded `SkillLibrary` with draft SOP creation and owner approval (`/pengetahuan`).
+- **WhatsApp Bridge & Recruitment CRM (`bridge-wa/`, `channels/whatsapp.py`, `dashboard/crm_view.py`)**
+  - Express + `@whiskeysockets/baileys` Multi-Device daemon with QR pairing, zero-token smart triage (`classify_message_intent`), Vault Markdown RAG replies, applicant position tracking, and per-contact **AI vs. Manual Human** handover.
+- **Automated Deliverables, Web Intel & Google Drive Sync (`core/office_docs.py`, `core/web_intel.py`, `core/gdrive.py`)**
+  - Generates formatted Word (`.docx`) and Excel (`.xlsx`) reports into dated `Artifact/YYYY-MM-DD/` folders, mirrors artifacts to Google Drive for Desktop, and equips agents with DuckDuckGo search, YouTube transcript extraction, and social post parsing.
+- **Telegram Bot, Scheduled Crons & Workflow Gates (`channels/telegram_bot.py`, `core/scheduler.py`, `core/rapat.py`, `core/workflow.py`)**
+  - Multi-user Telegram bot with inline approval buttons, APScheduler per-agent schedules, automated morning/evening meeting summaries (`vault/Rapat/`), and a deterministic `INTAKE → CLOSED` case/artifact/gate state machine.
+
+---
+
+## Security & Guardrails
+
+- **Authentication & Sessions:** HMAC-signed `HttpOnly` (`SameSite=Strict`) cookies, constant-time password comparison, and login rate-limiting.
+- **Network & Tool Controls:** `http_get` blocks private/loopback/link-local IPs (anti-SSRF) and disables automatic redirects; shell execution requires explicit human approval (`requires_approval=True`) with sanitized environment variables and timeouts.
+- **Memory & Auditability:** Memory writes reject credential-like patterns; every tool execution, delegation, and approval decision is recorded in SQLite `audit`.
+
+---
+
+## Tech Stack
+
+- **Backend:** Python 3.11+, FastAPI, Uvicorn, SQLite (WAL mode + FTS5), APScheduler, `httpx`, `python-docx`, `openpyxl`
+- **WhatsApp Gateway:** Node.js, Express, `@whiskeysockets/baileys`, `qrcode`
+- **Frontend:** Vanilla JS, Three.js (r159), Server-Sent Events (SSE), responsive CSS
+- **Deployment:** Local / Tailscale private HTTPS (`tailscale serve`), Docker (`Dockerfile` / `docker-compose.yml` + Caddy), Render (`render.yaml`)
+
+---
+
+## Quick Start (Local)
+
 ```bash
-python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+# 1. Python environment
+python -m venv .venv
+# Windows: .venv\Scripts\activate  |  Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+
+# 2. WhatsApp bridge dependencies (optional, for WhatsApp channel)
+cd bridge-wa && npm install && cd ..
+
+# 3. Configure environment
 cp .env.example .env
-python run.py check          # penyedia model, vault, ringkasan 23 agen
-python tests/smoke_test.py   # 36 tes offline
-python tools/demo_office.py  # demo kantor 3D tanpa model/Telegram (lihat alamat yang tercetak)
-python run.py serve          # Telegram + jadwal + dashboard di http://127.0.0.1:8800
+# Set DASHBOARD_PASSWORD, DASHBOARD_SECRET, and your LLM API key (e.g. GEMINI_API_KEY)
+
+# 4. Verify setup & run
+python run.py check
+python run.py serve
 ```
 
-## Halaman dashboard
-`/office` Kantor Virtual HQ · `/office/v/<OFFICE_VIEW_TOKEN>` versi tim (lihat-saja, tanpa isi pesan & judul tugas) ·
-`/office/board` papan ringan tanpa WebGL · `/cases` case & artefak · `/approvals` persetujuan · `/pengetahuan` vault & usulan SOP ·
-`/a/<agen>` obrolan · `/audit`.
+Open `http://127.0.0.1:8899` (or your configured `DASHBOARD_PORT`).  
+Health check endpoint: `GET /healthz` → `{"ok": true, "version": "1.0.0", "agents": 6}`.
 
-## Struktur
+---
+
+## Project Structure
+
+```text
+├── agents/            # Per-agent SOUL.md, config.yaml, MEMORY.md
+├── bridge-wa/         # Node.js Baileys WhatsApp Multi-Device bridge
+├── channels/          # Telegram polling/webhook & WhatsApp RAG/triage logic
+├── core/              # Agent loop, LLM router, vault, skills, workflow, scheduler, tools
+├── dashboard/         # FastAPI app, Three.js 3D HQ, CRM, WhatsApp, Knowledge & Settings UIs
+├── deploy/            # VPS setup, Caddyfile, backup cron scripts
+├── docs/              # Architecture, model, Obsidian, and deployment guides
+├── plugins/           # Extensible tool plugins (e.g., Google Apps Script Sheets)
+├── skills_shared/     # Shared SOPs and Obsidian formatting skills
+├── tests/             # Offline unit & integration tests
+├── tools/             # Agent generator, 3D demo launcher, backup utility
+└── vault/             # Obsidian-compatible Markdown knowledge base
 ```
-agents/<slug>/   23 agen: config.yaml, SOUL.md, MEMORY.md, skills/   (dibuat dari core/org.py via tools/gen_agents.py)
-vault/           Obsidian: Konteks, Keputusan, SOP (+_draf), Pelajaran, Rapat, Log, Klien
-skills_shared/   skill platform + obsidian-markdown/bases/json-canvas (kepano, MIT)
-core/            agent, llm (multi-penyedia), vault, skills, tasks, rapat, workflow (case/artefak/gerbang), runtime, scheduler, events
-channels/        Telegram          dashboard/  web + Kantor 3D (static/office.js, Three.js r159)
-tools/           gen_agents, demo_office, backup          docs/  VPS, OBSIDIAN, MODEL, REMOTE-CLAUDE, ARSITEKTUR, NATA-PRD-MAPPING
-```
-
-## Status pengujian (jujur)
-Teruji otomatis (36 tes, LLM tiruan): alur case & gerbang, kontrak artefak, delegasi berhierarki, briefing vault
-sebelum kerja, pencarian & persetujuan SOP, larangan alat coding untuk manajer, aturan daftar tugas, pesan antaragen
-asinkron, pengawas macet, rapat (ringkasan, Telegram, notulen, cadangan bila model mati), balasan Telegram ke rapat,
-router model + adaptor Claude/Gemini (server tiruan), pencatatan token, privasi mode tim, keamanan path.
-Kantor 3D diperiksa visual di Chromium headless (desktop & HP, terang & gelap, rapat).
-
-**Belum diuji di lingkungan sungguhan:** API Claude/Gemini/GPT/9Router Anda, bot Telegram, Syncthing/Git untuk vault,
-dan VPS. Mutu kerja agen bergantung pada model dan isi SOP/konteks yang Anda tulis. Integrasi iklan/CRM belum ada
-(lihat `docs/NATA-PRD-MAPPING.md`).
